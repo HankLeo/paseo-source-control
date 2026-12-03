@@ -167,6 +167,26 @@ test("what is pending, as VS Code marks it beside the branch", async (t) => {
   assert.deepEqual(await read(), { changed: false, staged: false, merging: false });
 });
 
+test("initialized submodules are discovered at any depth and ignoredRepositories still filters them", async (t) => {
+  const { repo, at, top, settings, list } = workspace(t);
+  repo("upstream");
+  const run = (path: string, ...args: string[]) => execFileSync("git", ["-c", "user.name=Ada", "-c", "user.email=ada@example.com", "-c", "protocol.file.allow=always", ...args], { cwd: at(path), stdio: "pipe" });
+  writeFileSync(at("upstream/hello.txt"), "hello\n");
+  run("upstream", "add", ".");
+  run("upstream", "commit", "--quiet", "--message=sub init");
+
+  repo("main");
+  run("main", "submodule", "add", "--quiet", at("upstream"), "apps/nested-sub");
+  run("main", "commit", "--quiet", "--message=add submodule");
+
+  // apps/nested-sub is two levels below main, beyond the default scan depth of 1, yet must be listed as a repository.
+  assert.deepEqual(await list("main"), { listed: ["main", "main/apps/nested-sub"], offered: null });
+
+  // git.ignoredRepositories can still exclude a submodule explicitly.
+  settings("main", `{ "git.ignoredRepositories": ["apps/nested-sub"] }`);
+  assert.deepEqual(await list("main"), { listed: ["main"], offered: null });
+});
+
 test("a settings file that cannot be used is reported", async (t) => {
   const { repo, settings, list } = workspace(t);
   repo(".");

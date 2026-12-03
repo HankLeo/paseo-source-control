@@ -16,6 +16,7 @@ export const fileSchema = z.object({
   // A conflict's two letters from git: what each side did, us then them. DD both deleted, AU added by us, UD deleted by
   // them, UA added by them, DU deleted by us, AA both added, UU both modified.
   conflict: z.enum(["DD", "AU", "UD", "UA", "DU", "AA", "UU"]).optional(),
+  submodule: z.boolean().optional(), // true for a gitlink (mode 160000) entry
 });
 export type FileChange = z.infer<typeof fileSchema>;
 

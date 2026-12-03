@@ -584,6 +584,53 @@ test("a rebase under way: the commit box holds the commit being applied, and Con
   assert.equal(git("log", "-1", "--format=%s"), "side's change");
 });
 
+test("a submodule pointer change diffs cleanly instead of throwing EISDIR", async (t) => {
+  const { cwd, git } = repository(t);
+  const sub = mkdtempSync(join(tmpdir(), "source-control-sub-"));
+  t.after(() => rmSync(sub, { recursive: true, force: true }));
+  const runSub = (...args: string[]) => execFileSync("git", args, { cwd: sub, encoding: "utf8" }).trim();
+  runSub("init", "--quiet", "--initial-branch=main");
+  writeFileSync(join(sub, "index.ts"), "export const v = 1;\n");
+  runSub("add", ".");
+  runSub("commit", "--quiet", "--message=sub v1");
+  const oid1 = runSub("rev-parse", "HEAD");
+
+  execFileSync("git", ["-c", "protocol.file.allow=always", "submodule", "add", "--quiet", sub, "apps/portal"], { cwd });
+  git("commit", "--quiet", "--message=add portal submodule");
+
+  // Advance submodule HEAD to a new commit without staging the parent gitlink.
+  writeFileSync(join(cwd, "apps/portal/index.ts"), "export const v = 2;\n");
+  execFileSync("git", ["add", "."], { cwd: join(cwd, "apps/portal") });
+  execFileSync("git", ["commit", "--quiet", "--message=sub v2"], { cwd: join(cwd, "apps/portal") });
+  const oid2 = execFileSync("git", ["rev-parse", "HEAD"], { cwd: join(cwd, "apps/portal"), encoding: "utf8" }).trim();
+
+  const now = await status({ cwd });
+  assert.deepEqual(now.changes, [{ path: "apps/portal", status: "M", submodule: true }]);
+
+  const working = await diff({ cwd, source: { kind: "changes" }, file: now.changes[0] });
+  assert.equal(working.kind, "diff");
+  if (working.kind !== "diff") return;
+  assert.equal(working.original[0], `Subproject commit ${oid1}`);
+  assert.equal(working.modified[0], `Subproject commit ${oid2}`);
+  assert.ok(working.modified.some((line) => line.includes("sub v2")));
+
+  // Stage and commit the pointer update, then inspect both staged and historical commit diffs.
+  await stage({ cwd, files: now.changes });
+  const stagedDiff = await diff({ cwd, source: { kind: "staged" }, file: { path: "apps/portal", status: "M", submodule: true } });
+  assert.equal(stagedDiff.kind, "diff");
+  if (stagedDiff.kind !== "diff") return;
+  assert.equal(stagedDiff.original[0], `Subproject commit ${oid1}`);
+  assert.equal(stagedDiff.modified[0], `Subproject commit ${oid2}`);
+
+  await commit({ cwd, message: "bump portal", amend: false, all: false });
+  const head = git("rev-parse", "HEAD");
+  const commitDiff = await diff({ cwd, source: { kind: "commit", hash: head }, file: { path: "apps/portal", status: "M" } });
+  assert.equal(commitDiff.kind, "diff");
+  if (commitDiff.kind !== "diff") return;
+  assert.equal(commitDiff.original[0], `Subproject commit ${oid1}`);
+  assert.equal(commitDiff.modified[0], `Subproject commit ${oid2}`);
+});
+
 test("committing everything, as VS Code offers when nothing is staged, and the commit template", async (t) => {
   const { cwd, git, write } = repository(t);
   write("template.txt", "# what changed\nfix: \n");

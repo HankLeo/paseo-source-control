@@ -18,7 +18,7 @@ import type { RpcInput, RpcOutput } from "@getpaseo/plugin";
 import stripJsonComments from "strip-json-comments";
 import { z } from "zod";
 import type { repositoriesRpc } from "../shared/git";
-import { parseStatus, porcelain } from "./git.ts"; // with its extension, so that the tests can load this module without a bundler
+import { git, parseStatus, porcelain } from "./git.ts"; // with its extension, so that the tests can load this module without a bundler
 
 // VS Code's own defaults.
 const settingsSchema = z.object({
@@ -74,6 +74,51 @@ async function scan(folder: string, depth: number, ignored: string[]): Promise<s
   return found;
 }
 
+/** Initialized submodules (at any depth, including nested submodules) owned by a discovered repository. */
+async function submodulesOf(root: string, visited: Set<string>): Promise<string[]> {
+  const found: string[] = [];
+  const queue = [root];
+  while (queue.length) {
+    const current = queue.shift()!;
+    let paths: string[] = [];
+    try {
+      // Read gitlinks (mode 160000) directly from the index: works regardless of .gitmodules ignore rules or folder depth.
+      const out = await git(current, ["ls-files", "--stage", "-z"]);
+      for (const entry of out.split("\0")) {
+        if (!entry.startsWith("160000 ")) continue;
+        const tab = entry.indexOf("\t");
+        if (tab !== -1) paths.push(entry.slice(tab + 1));
+      }
+    } catch {
+      continue;
+    }
+    for (const rel of paths.sort()) {
+      const candidate = join(current, rel);
+      if (!existsSync(join(candidate, ".git"))) continue; // skip uninitialized submodules
+      let canonical: string;
+      try {
+        canonical = await realpath(candidate);
+      } catch {
+        continue;
+      }
+      if (visited.has(canonical)) continue;
+      visited.add(canonical);
+      found.push(canonical);
+      queue.push(canonical);
+    }
+  }
+  return found;
+}
+
+/** Resolves a repository's actual gitdir (handles standard .git directories, worktrees and submodules whose .git is a file). */
+async function resolveGitDir(root: string): Promise<string> {
+  try {
+    return (await git(root, ["rev-parse", "--absolute-git-dir"])).trim();
+  } catch {
+    return join(root, ".git");
+  }
+}
+
 export async function repositories({ cwd }: RpcInput<typeof repositoriesRpc>): Promise<RpcOutput<typeof repositoriesRpc>> {
   const folder = await realpath(cwd);
   const settings = await readSettings(folder);
@@ -81,10 +126,17 @@ export async function repositories({ cwd }: RpcInput<typeof repositoriesRpc>): P
 
   const roots = new Set<string>(); // in the order they are listed
   const add = (root: string | null) => root !== null && roots.add(root);
-  add(enclosing(folder));
+  const own = enclosing(folder);
+  add(own);
   if (detection === true || detection === "subFolders") {
     for (const root of await scan(folder, settings["git.repositoryScanMaxDepth"], settings["git.repositoryScanIgnoredFolders"])) add(root);
     for (const path of settings["git.scanRepositories"]) add(enclosing(resolve(folder, path)));
+    // Always discover initialized submodules under every found repository inside the workspace (e.g. apps/ops-portal).
+    const visited = new Set<string>(roots);
+    for (const root of [...roots]) {
+      if (root !== folder && !root.startsWith(folder + sep)) continue;
+      for (const sub of await submodulesOf(root, visited)) add(sub);
+    }
   }
   for (const path of settings["git.ignoredRepositories"]) roots.delete(resolve(folder, path));
 
@@ -93,9 +145,10 @@ export async function repositories({ cwd }: RpcInput<typeof repositoriesRpc>): P
     try {
       // An untracked file is a change, as it is to VS Code. Only whether there is one matters, so an
       // untracked folder is not looked into.
-      const status = parseStatus((await porcelain(root, "normal")).out);
+      const [{ out }, dir] = await Promise.all([porcelain(root, "normal"), resolveGitDir(root)]);
+      const status = parseStatus(out);
       // Where VS Code looks for a merge or a rebase under way.
-      const left = (file: string) => existsSync(join(root, ".git", file));
+      const left = (file: string) => existsSync(join(dir, file));
       return {
         root,
         name,

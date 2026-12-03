@@ -142,7 +142,7 @@ function FileRow({ file, pad, onPress, actions }: { file: FileChange; pad: numbe
       // A file lines up with the names of the folders beside it, past their chevrons.
       style={(state) => [line, { paddingLeft: pad + small + 5 + line.gap }, hover(state)]}
     >
-      <Icon icon={codicon.file} size={small + 5} color={c.foregroundMuted} />
+      <Icon icon={file.submodule ? codicon.repo : codicon.file} size={small + 5} color={c.foregroundMuted} />
       <T lines={1} style={[{ flexShrink: 1, minWidth: 0 }, file.status === "D" && { textDecorationLine: "line-through" }]}>
         {fileName(file)}
       </T>

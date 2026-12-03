@@ -117,9 +117,9 @@ export function Changes({ cwd, workspaceId, status, folded, onFold }: Props) {
     asked.answer(choice);
   };
   const openFile = useOpenFile();
-  /** VS Code's Open File, on a file that is there to open. */
+  /** VS Code's Open File, on a regular file that is there to open (not a deleted file or submodule directory). */
   const opener = (file: FileChange | null) =>
-    openFile && file && file.status !== "D" && <IconButton icon={codicon.goToFile} label={`Open ${file.path}`} hint="Open File" onPress={() => openFile(`${cwd}/${file.path}`)} />;
+    openFile && file && file.status !== "D" && !file.submodule && <IconButton icon={codicon.goToFile} label={`Open ${file.path}`} hint="Open File" onPress={() => openFile(`${cwd}/${file.path}`)} />;
   /**
    * A group's title and its files as a tree of folders, `all` being the action on the whole group and `each` the
    * actions on one row: a file, or the files in a folder. An empty group is not shown at all.

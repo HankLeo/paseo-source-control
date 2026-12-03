@@ -115,16 +115,18 @@ export function parseStatus(out: string) {
         status.behind = -Number(parts[3]);
       }
     } else if (parts[0] === "1" || parts[0] === "2") {
-      // "<type> <XY> … <path>": X is the index against HEAD, Y the working tree against the index.
+      // "<type> <XY> <sub> <mH> <mI> <mW> … <path>": X is the index against HEAD, Y the working tree against the index.
       const renamed = parts[0] === "2";
       const [index, tree] = parts[1];
+      const submodule = parts[2]?.startsWith("S") || parts[3] === "160000" || parts[4] === "160000" || parts[5] === "160000";
       const path = parts.slice(renamed ? 9 : 8).join(" ");
       const from = renamed ? entries[++n] : undefined;
       const moved = (letter: string) => letter === "R" || letter === "C";
-      if (index !== ".") status.staged.push({ path, status: index, ...(moved(index) && { from }) });
-      if (tree !== ".") status.changes.push({ path, status: tree, ...(moved(tree) && { from }) });
+      if (index !== ".") status.staged.push({ path, status: index, ...(moved(index) && { from }), ...(submodule && { submodule: true }) });
+      if (tree !== ".") status.changes.push({ path, status: tree, ...(moved(tree) && { from }), ...(submodule && { submodule: true }) });
     } else if (parts[0] === "u") {
-      status.conflicts.push({ path: parts.slice(10).join(" "), status: "U", conflict: parts[1] as FileChange["conflict"] });
+      const submodule = parts[2]?.startsWith("S") || parts[3] === "160000" || parts[4] === "160000" || parts[5] === "160000";
+      status.conflicts.push({ path: parts.slice(10).join(" "), status: "U", conflict: parts[1] as FileChange["conflict"], ...(submodule && { submodule: true }) });
     } else if (parts[0] === "?") {
       status.changes.push({ path: entry.slice(2), status: "?" });
     }
