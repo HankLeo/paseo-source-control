@@ -1,0 +1,17 @@
+{
+  "id": "paseo-source-control",
+  "name": "Source Control",
+  "description": "VS Code-style source control, commit graph, and syntax-highlighted split diffs for Paseo",
+  "media": [
+    "docs/media/panel-and-diff.png",
+    "docs/media/graph.png",
+    "docs/media/changes-light.png",
+    "docs/media/diff-collapsed.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.18.2"
+  },
+  "build": [
+    ["npm", "ci", "--omit=dev"]
+  ]
+}
