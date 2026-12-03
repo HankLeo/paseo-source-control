@@ -18,6 +18,14 @@ The upstream code also adapts portions of Microsoft VS Code 1.142.0, under the M
 
 The bounded line lexer in `client/syntax.ts` is independently implemented for this plugin, with its lightweight highlighting design informed by MinLeeV5/paseo-gitlens. The complete-file per-side state arrays, offset-preserving intersections with VS Code intra-line marks, memoized render integration, wrapping support and regression tests are implemented here. No lexer source is copied from the reference repository.
 
+## material-extensions/vscode-material-icon-theme
+
+- Source: https://github.com/material-extensions/vscode-material-icon-theme
+- Version: 5.32.0, as installed by Paseo's own app for its Changes view and file explorer.
+- Licence: MIT, Copyright (c) 2025 Material Extensions.
+
+The 54 file icons and the two folder icons in `client/fileIconTable.ts` are that theme's SVG documents copied verbatim, the same set Paseo's own Changes panel uses. `client/fileIcons.ts` then tones every colour toward grey at constant perceived lightness, as Paseo's app does, and gives each document a size. The icon table is a faithful copy so that re-copying an icon is a mechanical edit; the licence notice above covers it.
+
 ## Runtime dependencies
 
 - `vscode-diff` 3.x: VS Code's line/intra-line diff algorithm.

@@ -28,6 +28,8 @@ Settings take VS Code's defaults. The workspace folder's `.vscode/settings.json`
 
 The host's theme comes first: surfaces, text, borders and accents are Paseo's. Where the theme has no colour for something, VS Code's is used: the graph's lanes and its upstream and base branches, the diff's lines and changed words, and the row under the pointer, in the colours of VS Code's default themes, Dark 2026 and Light 2026. Code tokens use the Dark+ / Light+ syntax palette. Syntax colour and the stronger intra-line diff background are independent so both remain visible.
 
+File icons are the exception: they carry their own colour, because colour is what tells one file type from another at a glance. They are the material-icon-theme documents Paseo's own Changes view draws, and as there, every colour is pulled toward grey at the same perceived lightness (65% of its chroma, in OKLab), so a column of them keeps its hue without being the loudest thing in the panel. `ICON_CHROMA` in `client/fileIcons.ts` is the one setting; there are no per-icon overrides.
+
 ## Fonts
 
 Text is Paseo's, in its font and smoothed as Paseo smooths it. Code in the diff is drawn as VS Code draws it by default: its lines 1.5 times the size of the font, and smoothed as the system smooths text, fuller than Paseo smooths its own. The diff measures its font on the device, including native text scaling, before wrapping the text. Only the diff text and gutter take the plugin's Code Font and Font Size settings; the rest of the panel uses the host's interface font.

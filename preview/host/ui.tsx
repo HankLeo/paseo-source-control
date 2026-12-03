@@ -9,7 +9,10 @@ export { FlatList, TextInput } from "react-native";
 
 /** The panel only uses inline SVG. The host draws it at the size asked for, in the colour asked for. */
 export function Icon({ icon, size = 24, color }: { icon: { svg: string }; size?: number; color?: string }) {
-  return <span style={{ display: "flex", color }} dangerouslySetInnerHTML={{ __html: icon.svg.replace('width="16" height="16"', `width="${size}" height="${size}"`) }} />;
+  // Paseo's Icon renders through react-native-svg, where its width/height props override the document's own. Here the
+  // document is inlined, so size is written onto the root tag; a path with its own fill keeps it, as `currentColor` takes the colour.
+  const svg = icon.svg.replace(/\s(?:width|height)="[^"]*"/g, "").replace("<svg", `<svg width="${size}" height="${size}"`);
+  return <span style={{ display: "flex", color }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** Paseo's Markdown, for the one link the panel draws: a press says which file Paseo would open. */

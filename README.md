@@ -9,7 +9,7 @@ Built on [KosmoCHE/paseo-source-control](https://github.com/KosmoCHE/paseo-sourc
 ## What is included
 
 - Multiple repositories, branch/upstream state, and resizable Repositories, Changes and Graph sections.
-- Staged, unstaged and conflicting changes in a folder tree, with safe stage, unstage and discard actions.
+- Staged, unstaged and conflicting changes in a folder tree, each file with a coloured icon for its type as Paseo's own Changes view shows them, with safe stage, unstage and discard actions.
 - Commit, amend, publish, fetch, pull, push and sync using the daemon host's Git configuration.
 - Commit graph with branch/tag filters, merge lanes, incoming/outgoing changes and historical file diffs.
 - VS Code's diff algorithm, split/inline layouts, intra-line marks, unchanged-region folding and a clickable overview ruler.
@@ -50,6 +50,6 @@ paseo plugin ls paseo-source-control --json
 
 ## Credits and licence
 
-The upstream SCM panel and supporting utilities are from KosmoCHE/paseo-source-control, under the MIT License in [LICENSE](LICENSE). Its VS Code adaptations retain their original file comments. Codicons in `client/codicons.ts` are © Microsoft Corporation and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), not this repository's MIT License.
+The upstream SCM panel and supporting utilities are from KosmoCHE/paseo-source-control, under the MIT License in [LICENSE](LICENSE). Its VS Code adaptations retain their original file comments. Codicons in `client/codicons.ts` are © Microsoft Corporation and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), not this repository's MIT License. The file icons in `client/fileIconTable.ts` are from [material-icon-theme](https://github.com/material-extensions/vscode-material-icon-theme), MIT License.
 
 The lexer in `client/syntax.ts` is independently implemented for this plugin; its design is informed by the lightweight highlighting approach of MinLeeV5/paseo-gitlens. That reference is credited here and in source. See [third-party notices](docs/third-party-notices.md) for precise provenance and licence scope.

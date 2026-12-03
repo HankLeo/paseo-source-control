@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import type { FileChange } from "../shared/git";
 import * as codicon from "./codicons";
+import { fileIconSvg, folderIconSvg, folderOpenIconSvg } from "./fileIcons";
 import type { Row } from "./sticky";
 import { everyFile, fileName, tree } from "./tree";
 import type { Folder } from "./tree";
@@ -109,7 +110,8 @@ function FolderRow({ folder, shut, pad, onPress, onChevron, actions }: FolderPro
       style={(state) => [line, { paddingLeft: pad }, hover(state)]}
     >
       <Chevron folded={shut} label={`folder ${folder.path}`} onPress={onChevron} />
-      <Icon icon={shut ? codicon.folder : codicon.folderOpened} size={small + 5} color={c.foregroundMuted} />
+      {/* 彩色图标自带配色，颜色参数只影响 currentColor。 */}
+      <Icon icon={{ svg: shut ? folderIconSvg() : folderOpenIconSvg() }} size={small + 5} />
       <T lines={1} style={{ flex: 1, minWidth: 0 }}>
         {folder.name.replaceAll("/", " / ")}
       </T>
@@ -142,7 +144,7 @@ function FileRow({ file, pad, onPress, actions }: { file: FileChange; pad: numbe
       // A file lines up with the names of the folders beside it, past their chevrons.
       style={(state) => [line, { paddingLeft: pad + small + 5 + line.gap }, hover(state)]}
     >
-      <Icon icon={file.submodule ? codicon.repo : codicon.file} size={small + 5} color={c.foregroundMuted} />
+      {file.submodule ? <Icon icon={codicon.repo} size={small + 5} color={c.foregroundMuted} /> : <Icon icon={{ svg: fileIconSvg(file.path) }} size={small + 5} />}
       <T lines={1} style={[{ flexShrink: 1, minWidth: 0 }, file.status === "D" && { textDecorationLine: "line-through" }]}>
         {fileName(file)}
       </T>

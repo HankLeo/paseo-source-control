@@ -43,6 +43,8 @@ client/openFile.tsx opens a file in Paseo's file tab
 client/fileLink.ts the link it opens the file with
 client/tree.ts     arranges changed files as a tree of folders
 client/Files.tsx   draws that tree
+client/fileIcons.ts picks a file's icon by its extension, tones its colours, caches the result
+client/fileIconTable.ts the icon documents, copied from material-icon-theme
 client/codicons.ts the icons taken from VS Code
 client/Diff.tsx    the diff tab, its toolbar and syntax-highlighted lines
 client/syntax.ts   bounded language lexer, full-file states and offset-preserving token intersections
@@ -57,4 +59,4 @@ test/              node:test suites for Git, repositories, graph lanes, changes,
 preview/           the real panel and daemon handlers in a browser, for development
 ```
 
-A plugin's client cannot import an SVG library, and inline SVG is accepted for icons only, so the graph is built from plain views: a lane is a thin box, and a turn into or out of a commit's dot is a box with two borders and one rounded corner.
+A plugin's client cannot import an SVG library, and inline SVG is accepted for icons only, so the file icons go through the host's `Icon` with their colours written into the SVG, and the graph is built from plain views: a lane is a thin box, and a turn into or out of a commit's dot is a box with two borders and one rounded corner.
